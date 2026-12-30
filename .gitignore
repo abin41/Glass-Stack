@@ -1,0 +1,19 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs & temp
+*.log
+tmp/
+temp/
+
+# Local tooling / build output (game itself needs no build)
+node_modules/
+dist/
+build/
+*.apk
+*.aab
