@@ -1,109 +1,170 @@
-# Glass Stack
+<div align="center">
 
-> Stack the glass. Claim the coins. One tap, one slab, one perfect drop at a time.
+<img src="assets/icon.svg" alt="Glass Stack app icon" width="128" height="128" />
 
-**Glass Stack** is a glassy one-tap stacking game that runs entirely in the browser — no installs, no dependencies, no build step. A glass slab slides back and forth above your tower; tap to drop it. Whatever hangs over the edge shatters away, so every imperfect drop makes the next slab smaller. Land a perfect drop to build a combo, glow, and grow your slab back.
+# 🧊 Glass Stack
 
-Built by **[Abin Abraham](https://github.com/abin41)**.
+### Stack the glass. Claim the coins. One perfect drop at a time.
 
----
+A glassy one-tap stacking game for the browser and Android — slide, drop, shatter,
+and climb through **50 levels**, **7 hand-crafted places** and a coin economy
+that keeps every run worth playing.
 
-## Features
+[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
+[![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)](index.html)
+[![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)](css/style.css)
+[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)](js/main.js)
+[![Levels](https://img.shields.io/badge/Levels-50-8b5cf6.svg)](#-levels--chapters)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%2B%20Android%20APK-06b6d4.svg)](#-run-it)
 
-### Gameplay
-- **One-tap stacking** — tap, click, or press Space to drop the sliding slab; overhang shatters into glass shards
-- **Perfect drops** — exact landings trigger a glow, combo counter, and slab grow-back
-- **50 levels across 5 chapters** — rising slab goals (5 → 62), increasing speed, and shrinking slabs, ending with the *Eternal Prism* finale; star ratings, level locks, and a scrolling level map
-- **Endless mode** — stack as high as you can for a best score
-- **Lives** — buy extra hearts (max 3); on a miss the game asks *"Use a life?"* so you choose whether to continue the same tower, retry, or go home — lives are never spent automatically
+**Built by [Abin Abraham](https://github.com/abin41)** · *Every slab, every shine — crafted with passion.*
 
-### Tasks & coins
-- **Renewing tasks** — 6 active tasks at a time (tower heights, perfect drops, combos, steady hands, thread-the-needle, total stacks); completing one brings a fresh task
-- **Manual claiming** — task coins are never auto-collected; tap **Claim** when you're ready
-- **Balanced coin economy** — task rewards, level-completion coins (first clear pays more than replays), and a **50-coin cap per run** so coins stay worth earning
-
-### Shop
-- **7 buyable places** (100–750 coins; Sky Glass is free) — Sunset Bay, Mint Garden, Sakura Dream, Deep Ocean, Golden Hour, and Midnight City. The place you equip is used on the home screen and in every level until you buy and equip another; stack colors adapt to the place theme
-- **7 slab shapes** (75–350 coins; Classic Glass is free) — Rounded Pebble, Octagon Cut, Round Disc, Diamond, Golden Trim, and Crystal Prism
-- **Extra lives** for sale in the shop
-
-### Profile
-- Name, selectable **avatars** (6) and **frames** (5) with live preview on the stack-based login screen
-- Home profile chip showing your avatar, name, and best score; tap to edit (age lives in the edit popup only)
-- In-game **About Us** with the author's name and GitHub
-
-### Presentation & performance
-- **Procedural places** — every location is generated in code: floating island and cloud sea, palms and lighthouse, cottage garden with butterflies, torii and falling petals, coral reef with fish, wheat field and windmill, neon skyline in the rain
-- **Planar reflection** — the tower reflects on a rippling mirror floor, and the sliding slab reflects in the tower's glossy top face
-- **Per-place color grading** — each location has its own palette, tint, and vignette
-- **Phone-optimized** — cached static scenery, adaptive quality tiers that step resolution/effects down before lag appears, frame-rate-independent motion, pause when hidden or when panels are open, safe-area aware layout, big touch targets, no scroll/zoom interference while playing
-- Lightweight clear-glass loading screen, chunky glass-slab home menu, sound effects with mute, light/dark support
+</div>
 
 ---
 
-## How to play
+## 🎮 How to play
 
-1. Enter your name, pick an avatar and frame, and tap **Confirm**.
-2. Tap **Play** to start your current level (or open **Levels** / **Endless**).
-3. The slab slides on its own — **tap anywhere (or press Space)** to drop it.
-4. Overhang shatters; a smaller slab means a harder next drop. Perfect drops build combo and grow the slab back.
-5. Reach the level's slab goal to finish, earn stars and coins, and unlock the next level.
-6. Check **Tasks** to claim coins from completed tasks, then spend them in **Places** and **Shapes**.
-7. The **Home** button in the HUD takes you back anytime without dropping a slab.
+1. A glass slab slides back and forth above your tower.
+2. **Tap, click, or press `Space`** to drop it.
+3. Whatever hangs over the edge **shatters away** — every imperfect drop makes
+   the next slab smaller.
+4. Land a **perfect drop** to build a combo, trigger the glow, and grow your
+   slab back.
+5. Reach the level goal to clear it, earn stars and coins, and unlock the next
+   level. Miss completely and you'll be asked if you want to spend a life ❤️,
+   retry, or head home.
 
-> **Note:** progress (coins, levels, stars, shop items, lives, tasks, profile, best score) is **session-only** — it resets when you leave or reload the page. There is no account and nothing is stored or sent anywhere.
+## ✨ Features
 
----
+- 🧱 **One-tap stacking** — overhang trims and shatters into glass shards;
+  perfect drops combo and grow the slab back.
+- 🏆 **50 levels, 5 chapters** — rising goals (5 → 62 slabs), faster slides,
+  tighter perfect windows, star ratings and the *Eternal Prism* finale.
+  Plus an endless mode for pure score chasing.
+- ♾️ **Renewing tasks** — 6 active tasks at all times; finish one, **claim the
+  coins yourself** (never auto-claimed), and a fresh task takes its place.
+- 🪙 **Coin economy** — tasks and level clears pay coins, capped at
+  **50 coins per run** so every coin feels earned.
+- 🌍 **7 buyable places** — each is a fully procedural location with its own
+  scenery, ambient life, color grade and matching stack colors. Buy once,
+  equip anywhere: home, every level and endless wear your chosen place.
+- 🔷 **7 slab shapes** — from the classic square to the rainbow Crystal Prism.
+- ❤️ **Lives** — buy up to 3; a miss asks *"Use a life?"* instead of silently
+  spending one.
+- 👤 **Player profile** — name, 6 glass avatars, 5 frames, editable anytime.
+- 🪞 **Planar reflection** — the tower mirrors across a rippling glass floor,
+  and the sliding slab ghosts in the tower's glossy top face.
+- 🎨 **Per-place color grading** — every place tints the whole scene, stack
+  included, with smooth transitions when you switch.
+- 🔊 **Synthesized sound** — WebAudio chimes and shatters, zero audio files.
+- 📱 **Phone-first & lag-free** — adaptive quality tiers, sprite-cached
+  scenery, capped pixel ratio, safe-area aware, big touch targets, and it
+  pauses politely when panels open or the tab hides.
 
-## Run it locally
+## 🗺️ Levels & chapters
 
-The whole game is a single self-contained file: [`index.html`](index.html). All art, scenery, and sound are generated in code — there are no external assets to load.
+| Chapter | Name | Levels | Slab goals |
+|---|---|---|---|
+| 1 | First Stack | 1–10 | 5 → 15 |
+| 2 | Rising Glass | 11–20 | 16 → 26 |
+| 3 | Crystal Heights | 21–30 | 27 → 37 |
+| 4 | Master Stack | 31–40 | 38 → 46 |
+| 5 | Eternal Summit | 41–50 | 47 → 62 |
 
-**Option 1 — just open it**
+Clear a level to unlock the next; finish with more of your slab intact for
+extra stars ⭐. First clears pay the most coins, replays pay a little.
+
+## 🌍 Places
+
+Places are **bought with coins** — they never change on their own. The place
+you equip is the scenery (and stack color theme) everywhere until you pick
+another.
+
+| Place | Vibe | Price |
+|---|---|---|
+| 🏝️ Sky Glass | Floating island, pines and cloud sea | Free |
+| 🌅 Sunset Bay | Palms, lighthouse and bay water | 🪙 100 |
+| 🌿 Mint Garden | Cottage, leafy trees and butterflies | 🪙 160 |
+| 🌸 Sakura Dream | Blossom trees, torii and falling petals | 🪙 230 |
+| 🐠 Deep Ocean | Coral, kelp, fish and rising bubbles | 🪙 320 |
+| 🌾 Golden Hour | Wheat fields, hay bales and a windmill | 🪙 500 |
+| 🌃 Midnight City | Neon skyline, lit windows and rain | 🪙 750 |
+
+## 🔷 Slab shapes
+
+| Shape | Style | Price |
+|---|---|---|
+| 🧊 Classic Glass | The original square slab | Free |
+| 🪨 Rounded Pebble | Soft pebble corners | 🪙 75 |
+| 💠 Octagon Cut | Chamfered gem-cut edges | 🪙 95 |
+| 💿 Round Disc | Smooth glass discs | 🪙 120 |
+| 💎 Diamond | Pointed diamond slabs | 🪙 155 |
+| 👑 Golden Trim | Gold-edged luxury glass | 🪙 240 |
+| 🔮 Crystal Prism | Rainbow hexagonal crystal | 🪙 350 |
+
+Extra lives start at 🪙 35 and rise with each one you hold (max 3).
+
+## 🪙 Coin economy
+
+- **Tasks** pay roughly 🪙 10–18 each, claimed manually from the Tasks panel.
+- **Level clears** pay a modest bonus (first clear > replay).
+- **50 coins per run** is the hard cap — spend them in the shop on places,
+  shapes and lives, then go earn more.
+
+> ⏳ Progress (coins, levels, shop items, profile) is **session-only** for now —
+> it resets when you leave the page. A saved-progress version is on the roadmap.
+
+## 🚀 Run it
+
+No build step, no dependencies. Clone and open:
 
 ```bash
-open index.html        # macOS
-xdg-open index.html    # Linux
-start index.html       # Windows
+git clone https://github.com/abin41/Glass-Stack.git
+cd Glass-Stack
+# open index.html in any modern browser — or serve it:
+python3 -m http.server 8000   # then visit http://localhost:8000
 ```
 
-**Option 2 — serve it** (recommended on phones / for testing)
+It also runs as an **Android APK** (a lightweight fullscreen WebView wrapper,
+fully offline) — same game, phone-native feel.
 
-```bash
-python3 -m http.server 8000
-# then visit http://localhost:8000
-```
-
-Any static host works too — drop `index.html` on GitHub Pages, Netlify, Vercel, or your own server.
-
----
-
-## Tech notes
-
-- **Single-file HTML/CSS/JavaScript** — everything inline in `index.html` (~330 KB), zero dependencies, no build step, no network requests
-- **Canvas 2D rendering** with isometric slabs, procedural scenery, sprite-cached static layers, and adaptive device-pixel-ratio tiers for smooth phone performance
-- **Web Audio** for synthesized sound effects (no audio files)
-- Responsive, portrait-first layout designed and tested at phone sizes; keyboard (Space) supported on desktop
-
-## Project structure
+## 🗂️ Project structure
 
 ```text
 Glass-Stack/
-├── index.html    # the entire game — markup, styles, and logic
-├── README.md     # this file
-├── LICENSE       # MIT
-└── .gitignore
+├── index.html          # markup only — links the css/ and js/ parts
+├── assets/
+│   └── icon.svg        # app icon (favicon + README hero)
+├── css/
+│   └── style.css       # all styles: glass UI, panels, HUD, phone rules
+└── js/                 # classic scripts, loaded in order, shared scope
+    ├── data.js         # state, 50 levels, places, shapes, grades, palettes
+    ├── world.js        # procedural places, task definitions, spawn/HUD
+    ├── ui.js           # tasks, shop, level map, profile, home screen
+    ├── audio.js        # synthesized sound effects + shard bursts
+    ├── game.js         # drop/trim/shatter, combos, lives, game over
+    ├── render.js       # isometric drawing, scenery, reflection, grading
+    └── main.js         # main loop, adaptive quality, input, init
 ```
 
----
+Plain HTML/CSS/JavaScript on a `<canvas>` — no frameworks, no bundler, no
+assets to download. The scenery, slabs, reflections and sounds are all
+generated in code.
 
-## About the author
+## 👨‍💻 About the author
 
-**Abin Abraham** — MCA student, learning, building, and breaking things.
+<div align="center">
+
+**Designed & built by Abin Abraham**
+
 GitHub: [@abin41](https://github.com/abin41)
 
-> *Every tower starts with a single slab of glass — drop it well, and see how high your light can climb.* ✨
+*Every slab, every shine — crafted with passion.*
+*Thank you for playing Glass Stack.* 🧊
 
-## License
+</div>
 
-Released under the [MIT License](LICENSE) © Abin Abraham.
+## 📄 License
+
+Released under the [MIT License](LICENSE) — © 2026 Abin Abraham.

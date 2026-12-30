@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="Glass Stack app icon">
+  <title>Glass Stack</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B1E3A"/>
+      <stop offset="0.55" stop-color="#0E3A5C"/>
+      <stop offset="1" stop-color="#085A6E"/>
+    </linearGradient>
+    <linearGradient id="slabBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="slabCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="slabViolet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C4B5FD"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#7DD3FC" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#7DD3FC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- rounded app-icon background -->
+  <rect x="2" y="2" width="104" height="104" rx="24" fill="url(#bg)"/>
+  <rect x="2" y="2" width="104" height="104" rx="24" fill="url(#glow)"/>
+  <rect x="2.75" y="2.75" width="102.5" height="102.5" rx="23.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+
+  <!-- soft shadow under the stack -->
+  <ellipse cx="54" cy="82" rx="30" ry="4.5" fill="#020617" opacity="0.35"/>
+
+  <!-- bottom slab -->
+  <rect x="22.5" y="66" width="63" height="11" rx="5.5" fill="url(#slabBlue)" fill-opacity="0.92" stroke="#FFFFFF" stroke-opacity="0.85"/>
+  <!-- middle slab -->
+  <rect x="27.5" y="52" width="53" height="11" rx="5.5" fill="url(#slabCyan)" fill-opacity="0.92" stroke="#FFFFFF" stroke-opacity="0.85"/>
+  <!-- top slab -->
+  <rect x="32.5" y="38" width="43" height="11" rx="5.5" fill="url(#slabViolet)" fill-opacity="0.94" stroke="#FFFFFF" stroke-opacity="0.9"/>
+
+  <!-- glass highlights -->
+  <rect x="32" y="68.5" width="44" height="3" rx="1.5" fill="#FFFFFF" opacity="0.4"/>
+  <rect x="37" y="54.5" width="34" height="3" rx="1.5" fill="#FFFFFF" opacity="0.4"/>
+  <rect x="42" y="40.5" width="24" height="3" rx="1.5" fill="#FFFFFF" opacity="0.45"/>
+
+  <!-- sparkle -->
+  <path d="M82 22l1.8 4.7L88.5 28.5l-4.7 1.8L82 35l-1.8-4.7L75.5 28.5l4.7-1.8z" fill="#FDE68A"/>
+  <circle cx="24" cy="30" r="1.8" fill="#BAE6FD" opacity="0.9"/>
+  <circle cx="88" cy="48" r="1.4" fill="#DDD6FE" opacity="0.9"/>
+</svg>
