@@ -66,6 +66,37 @@ function footprintCompute(w, d) {
   ];
 }
 
+/* reused scratch geometry for drawBox: no per-frame point/face
+   allocations for the GC to chase in a WebView. Visible side faces
+   (normals, depth order) are cached per footprint shape/size, so
+   the frame loop does no sqrt or sort for slab faces. */
+var boxTopPts = [], boxBotPts = [], boxTopView = [], boxBotView = [];
+var boxCenter = { x: 0, y: 0 };
+for (var bpi = 0; bpi < 24; bpi++) {
+  boxTopPts.push({ x: 0, y: 0 });
+  boxBotPts.push({ x: 0, y: 0 });
+}
+var faceCache = {};
+function footprintFaces(w, d, fp) {
+  var cacheKey = equippedShape + "|" + w.toFixed(3) + "|" + d.toFixed(3);
+  var cached = faceCache[cacheKey];
+  if (cached) return cached;
+  var faces = [];
+  for (var i = 0; i < fp.length; i++) {
+    var j = (i + 1) % fp.length;
+    var ex = fp[j][0] - fp[i][0], ez = fp[j][1] - fp[i][1];
+    var nx = ez, nz = -ex;
+    var nLen = Math.sqrt(nx * nx + nz * nz) || 1;
+    nx /= nLen; nz /= nLen;
+    if (nx + nz <= 0.02) continue;
+    faces.push({ i: i, j: j, nx: nx, nz: nz,
+      depth: (fp[i][0] + fp[i][1] + fp[j][0] + fp[j][1]) / 2 });
+  }
+  faces.sort(function (a, b) { return a.depth - b.depth; });
+  if (Object.keys(faceCache).length > 24) faceCache = {};
+  faceCache[cacheKey] = faces;
+  return faces;
+}
 function drawBox(bx, bz, w, d, level, hue, opts) {
   opts = opts || {};
   var dy = opts.dy || 0;
@@ -74,17 +105,22 @@ function drawBox(bx, bz, w, d, level, hue, opts) {
   var reflection = !!opts.reflection;
   var detail = !!opts.detail && !reflection;
   var fp = footprint(w, d);
-  var top = [], bot = [], i;
+  var top = boxTopView, bot = boxBotView, i;
+  top.length = fp.length;
+  bot.length = fp.length;
   for (i = 0; i < fp.length; i++) {
-    var tp = proj(bx + fp[i][0], bz + fp[i][1], level + 1);
-    var bp = proj(bx + fp[i][0], bz + fp[i][1], level);
-    tp.y += dy; bp.y += dy;
-    if (reflection && !reducedMotion) {
+    var px = bx + fp[i][0], pz = bz + fp[i][1];
+    var sx = centerX + (px - pz) * unit * 0.5;
+    var sy = groundY + cam + camBounce + (px + pz) * unit * 0.25;
+    var tp = boxTopPts[i], bp = boxBotPts[i];
+    tp.x = sx; tp.y = sy - (level + 1) * blockH + dy;
+    bp.x = sx; bp.y = sy - level * blockH + dy;
+    if (reflection && !reducedMotion && !PERF) {
       // gentle water ripple across the planar reflection
       tp.x += Math.sin(tp.y * 0.055 + frameNow * 0.0022) * 1.4;
       bp.x += Math.sin(bp.y * 0.055 + frameNow * 0.0022) * 1.4;
     }
-    top.push(tp); bot.push(bp);
+    top[i] = tp; bot[i] = bp;
   }
   var gold = equippedShape === "gold";
   var prism = equippedShape === "prism";
@@ -101,21 +137,8 @@ function drawBox(bx, bz, w, d, level, hue, opts) {
     ctx.translate(-mid.x, -(mid.y + dy));
   }
 
-  // visible side faces (outward normal toward the viewer), back to front
-  var faces = [];
-  for (i = 0; i < fp.length; i++) {
-    var j = (i + 1) % fp.length;
-    var ex = fp[j][0] - fp[i][0], ez = fp[j][1] - fp[i][1];
-    var nx = ez, nz = -ex;
-    var nLen = Math.sqrt(nx * nx + nz * nz) || 1;
-    nx /= nLen; nz /= nLen;
-    if (nx + nz <= 0.02) continue;
-    faces.push({
-      i: i, j: j, nx: nx, nz: nz,
-      depth: (fp[i][0] + fp[i][1] + fp[j][0] + fp[j][1]) / 2
-    });
-  }
-  faces.sort(function (a, b) { return a.depth - b.depth; });
+  // visible side faces, back to front (cached per footprint)
+  var faces = footprintFaces(w, d, fp);
   for (var f = 0; f < faces.length; f++) {
     var face = faces[f];
     var faceHue = prism ? (hue + face.i * 42) % 360 : gold ? 42 : hue;
@@ -130,7 +153,7 @@ function drawBox(bx, bz, w, d, level, hue, opts) {
       ctx.fillStyle = grad;
     }
     ctx.fill();
-    if (detail) {
+    if (detail && !PERF) {
       // procedural panel bands: bright sheen near the top edge, shade at the base
       var ti = top[face.i], tj = top[face.j], bi = bot[face.i], bj = bot[face.j];
       poly([
@@ -158,7 +181,8 @@ function drawBox(bx, bz, w, d, level, hue, opts) {
     minY = Math.min(minY, top[i].y); maxY = Math.max(maxY, top[i].y);
   }
   var topHue = gold ? 44 : hue;
-  var center = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+  var center = boxCenter;
+  center.x = (minX + maxX) / 2; center.y = (minY + maxY) / 2;
   if (reflection || !detail) {
     // reflection + lower tower slabs: one flat top fill instead of
     // the seeded facet fan (the top few slabs keep full detail)
@@ -309,6 +333,7 @@ function envPoint(item, level) {
   };
 }
 function fogBand(y, height, alpha) {
+  if (quality >= 3) return;
   if (fogSpriteKey !== scene.fog) {
     fogSpriteKey = scene.fog;
     fogSprite = document.createElement("canvas");
@@ -323,7 +348,7 @@ function fogBand(y, height, alpha) {
   }
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.drawImage(fogSprite, 0, y - height / 2, W, height);
+  ctx.drawImage(fogSprite, 0, Math.round(y - height / 2), W, Math.round(height));
   ctx.restore();
 }
 function drawProfile(profile, color, alpha, horizon, maxH) {
@@ -388,6 +413,7 @@ function drawCritters(now, inFront) {
   var t = reducedMotion ? 0 : now / 1000;
   ctx.save();
   for (var i = 0; i < envCritters.length; i++) {
+    if (PERF && i % 2 === 1) continue;
     var c = envCritters[i];
     var x = wrap01(c.x + t * c.speed) * (W + 120) - 60;
     var y;
@@ -456,7 +482,7 @@ function drawPropCached(p, pt, sc, alpha, now) {
     spriteBudget--;
     var S = p.scale * unit * sc;
     var bw = S * 2.8, bh = S * 3.2, ox = S * 1.4, oy = S * 2.72;
-    var baked = bakeCanvas(bw, bh, Math.min(DPR, 1.5));
+    var baked = bakeCanvas(bw, bh, Math.min(DPR, PERF ? 1 : 1.5));
     var mainCtx = ctx;
     ctx = baked.ctx;
     spriteMode = true;
@@ -470,7 +496,7 @@ function drawPropCached(p, pt, sc, alpha, now) {
     : Math.sin(now / 1000 * 1.15 + p.phase) * p._sprS * 0.02;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.drawImage(p._spr, pt.x - p._sprOx + swayX, pt.y - p._sprOy, p._sprW, p._sprH);
+  ctx.drawImage(p._spr, Math.round(pt.x - p._sprOx + swayX), Math.round(pt.y - p._sprOy), p._sprW, p._sprH);
   ctx.restore();
 }
 function drawCloudCached(cl, index, cx, cy) {
@@ -480,7 +506,7 @@ function drawCloudCached(cl, index, cx, cy) {
     if (spriteBudget <= 0) return false;
     spriteBudget--;
     var bw = cs * 3.6, bh = cs * 1.9;
-    var baked = bakeCanvas(bw, bh, Math.min(DPR, 1.5));
+    var baked = bakeCanvas(bw, bh, Math.min(DPR, PERF ? 1 : 1.5));
     var mainCtx = ctx;
     ctx = baked.ctx;
     var ccx = bw / 2, ccy = bh / 2;
@@ -499,7 +525,7 @@ function drawCloudCached(cl, index, cx, cy) {
     cl._spr = baked.canvas; cl._sprKey = key;
     cl._sprW = bw; cl._sprH = bh;
   }
-  ctx.drawImage(cl._spr, cx - cl._sprW / 2, cy - cl._sprH / 2, cl._sprW, cl._sprH);
+  ctx.drawImage(cl._spr, Math.round(cx - cl._sprW / 2), Math.round(cy - cl._sprH / 2), cl._sprW, cl._sprH);
   return true;
 }
 var LAND_PAD = 280;
@@ -508,7 +534,7 @@ function ensureBackdrop() {
     "|" + W + "x" + H + "|" + DPR.toFixed(2) + "|" + Math.round(unit);
   if (backdropCache && backdropKey === key) return;
   backdropKey = key;
-  var scale = DPR;
+  var scale = DPR * (PERF ? 0.75 : 1); // soft sky/land bakes smaller, blits cheaper
   // sky layer: gradient + seabed surface glow (never moves)
   var skyB = bakeCanvas(W, H, scale);
   var mainCtx = ctx;
@@ -577,7 +603,7 @@ function ensureBackdrop() {
   if (orb) {
     orbRad = Math.max(17, Math.min(62, orb.r * W));
     var size = orbRad * 10.4;
-    var orbB = bakeCanvas(size, size, Math.min(DPR, 1.5));
+    var orbB = bakeCanvas(size, size, Math.min(DPR, PERF ? 1 : 1.5));
     ctx = orbB.ctx;
     var oc = size / 2;
     var glowRgb = scene.sun ? scene.sun.glow : "190,205,255";
@@ -623,7 +649,7 @@ function drawSkyBackdrop(now) {
   ctx.drawImage(backdropCache.sky, 0, 0, W, H);
 
   // stars (night places), drifting down slowly as the tower climbs
-  if (envStars.length) {
+  if (envStars.length && quality < 3) {
     ctx.save();
     ctx.fillStyle = "#eaf2ff";
     for (var i = 0; i < envStars.length; i++) {
@@ -645,7 +671,7 @@ function drawSkyBackdrop(now) {
   if (orb && backdropCache.orb) {
     var ox = orb.x * W, oy = orb.y * H + cam * 0.06;
     var osize = backdropCache.orbRad * 10.4;
-    ctx.drawImage(backdropCache.orb, ox - osize / 2, oy - osize / 2, osize, osize);
+    ctx.drawImage(backdropCache.orb, Math.round(ox - osize / 2), Math.round(oy - osize / 2), osize, osize);
   }
   // clouds: baked sprites drifting across, parallax down as you climb
   for (i = 0; i < envClouds.length; i++) {
@@ -659,7 +685,7 @@ function drawSkyBackdrop(now) {
 
   // baked landmark / ridge / ground layer, parallaxing down
   var landDy = -LAND_PAD + Math.min(cam * 0.3, LAND_PAD);
-  ctx.drawImage(backdropCache.land, 0, landDy, W, H + LAND_PAD);
+  ctx.drawImage(backdropCache.land, 0, Math.round(landDy), W, H + LAND_PAD);
   if (scene.city && !reducedMotion) {
     // rooftop beacons stay alive over the baked skyline
     ctx.save();
@@ -700,6 +726,7 @@ function drawSkyBackdrop(now) {
     if (scene.sun) {
       var sunX = scene.sun.x * W;
       for (i = 0; i < envWaves.length; i++) {
+        if (lowQuality && i % 2 === 1) continue;
         var gv = envWaves[i];
         var gy = horizon + unit * 0.12 + gv.y * (H - horizon) * 0.92;
         var spread = unit * (0.35 + gv.y * 1.7);
@@ -774,10 +801,14 @@ function drawSkyBackdrop(now) {
     for (i = 0; i < envWaves.length; i += 2) {
       var nv = envWaves[i];
       var nx = nv.x * W, ny = horizon + nv.y * (H - horizon);
-      var ng = ctx.createLinearGradient(0, ny, 0, ny + unit * 0.7);
-      ng.addColorStop(0, "rgba(" + neonCols[i % 3] + ",0.2)");
-      ng.addColorStop(1, "rgba(" + neonCols[i % 3] + ",0)");
-      ctx.fillStyle = ng;
+      if (PERF) {
+        ctx.fillStyle = "rgba(" + neonCols[i % 3] + ",0.13)";
+      } else {
+        var ng = ctx.createLinearGradient(0, ny, 0, ny + unit * 0.7);
+        ng.addColorStop(0, "rgba(" + neonCols[i % 3] + ",0.2)");
+        ng.addColorStop(1, "rgba(" + neonCols[i % 3] + ",0)");
+        ctx.fillStyle = ng;
+      }
       ctx.fillRect(nx, ny, 3, unit * 0.7);
     }
     ctx.restore();
@@ -832,7 +863,7 @@ function ensureTerrain() {
   var cliffH = scene.city ? unit * 0.12 : unit * 0.2;
   var boxH = ry * 2 + cliffH + unit * 1.6;
   var cy = ry + unit * 0.8;
-  var baked = bakeCanvas(W, boxH, DPR);
+  var baked = bakeCanvas(W, boxH, DPR * (PERF ? 0.8 : 1));
   var mainCtx = ctx;
   ctx = baked.ctx;
   // soft shadow pool the glass platform floats over (sprite, stretched)
@@ -885,15 +916,15 @@ function drawTerrain(now) {
   var rx = Math.max(W * 0.62, unit * 3.5), ry = unit * 1.66;
   if (cy - ry > H + 90) return;
   var tc = ensureTerrain();
-  ctx.drawImage(tc.canvas, 0, cy - tc.cy, W, tc.boxH);
-  if (scene.seabed || scene.city) {
+  ctx.drawImage(tc.canvas, 0, Math.round(cy - tc.cy), W, tc.boxH);
+  if ((scene.seabed || scene.city) && quality < 3) {
     ctx.save();
     smoothClosed(terrainPoints(centerX, cy, rx, ry));
     ctx.clip();
     if (scene.seabed) {
       ctx.strokeStyle = "rgba(190,245,255,0.2)";
       ctx.lineWidth = 1.6;
-      for (var i = 0; i < envWaves.length; i += 2) {
+      for (var i = 0; i < envWaves.length; i += PERF ? 4 : 2) {
         var wv = envWaves[i];
         var wx = centerX + (wv.x - 0.5) * rx * 1.7 + Math.sin(t * 1.1 + wv.phase) * 5;
         var wy = cy + (wv.y - 0.5) * ry * 1.6;
@@ -904,7 +935,7 @@ function drawTerrain(now) {
     }
     if (scene.city) {
       var cols = ["255,79,216", "64,224,255", "255,190,80"];
-      for (i = 0; i < envWaves.length; i += 3) {
+      for (i = 0; i < envWaves.length; i += PERF ? 6 : 3) {
         var nv = envWaves[i];
         var nx = centerX + (nv.x - 0.5) * rx * 1.8;
         var ny = cy + (nv.y - 0.5) * ry * 1.2;
@@ -916,7 +947,7 @@ function drawTerrain(now) {
     }
     ctx.restore();
   }
-  fogBand(cy - ry * 0.5, unit * 0.9, 0.13);
+  if (!PERF) fogBand(cy - ry * 0.5, unit * 0.9, 0.13);
 }
 
 
@@ -938,7 +969,7 @@ function shadowEllipse(pt, radius, alpha) {
   if (!shadowSprite) shadowSprite = radialSprite("8,18,40", 0.42);
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.drawImage(shadowSprite, pt.x - radius, pt.y - radius * 0.34, radius * 2, radius * 0.68);
+  ctx.drawImage(shadowSprite, Math.round(pt.x - radius), Math.round(pt.y - radius * 0.34), radius * 2, radius * 0.68);
   ctx.restore();
 }
 function glowDot(x, y, r, rgb, alpha) {
@@ -1130,7 +1161,7 @@ function drawProp(p, pt, sc, alpha, now) {
       ctx.stroke();
       if (!lowQuality) {
         ctx.lineWidth = S * 0.022;
-        for (var lf = 1; lf <= 3; lf++) {
+        for (var lf = 1; lf <= (PERF ? 2 : 3); lf++) {
           var q = lf / 4;
           var qx = crownX + (ex - crownX) * q, qy = crownY + (ey - crownY) * q - Math.sin(q * Math.PI) * S * 0.1;
           ctx.beginPath();
@@ -1614,7 +1645,7 @@ function drawEnvironment(now) {
 // fastest as the camera climbs, which reads as real foreground depth.
 function drawForeground(now) {
   var fade = Math.max(0, 1 - cam / (blockH * 5));
-  if (fade <= 0.02) return;
+  if (fade <= 0.02 || quality >= 3) return;
   var t = reducedMotion ? 0 : now / 1000;
   var drop = cam * 0.85;
   ctx.save();
@@ -1638,7 +1669,7 @@ function drawForeground(now) {
       }
       continue;
     }
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < (PERF ? 4 : 7); i++) {
       var hash2 = Math.sin(i * 61.7 + side * 29.3) * 0.5 + 0.5;
       var len = unit * (1.15 + hash2 * 1.15);
       var ang = -Math.PI / 2 + side * (0.25 + hash2 * 0.75);
@@ -1653,7 +1684,7 @@ function drawForeground(now) {
       ctx.quadraticCurveTo(ox + (ex - ox) * 0.35, oy - len * 0.62, ex, ey);
       ctx.stroke();
       ctx.fillStyle = scene.leaf;
-      for (var lf = 1; lf <= 3; lf++) {
+      for (var lf = 1; lf <= (PERF ? 2 : 3); lf++) {
         var q = lf / 4;
         var qx = ox + (ex - ox) * q, qy = oy + (ey - oy) * q;
         var llen = unit * (0.34 - lf * 0.05), lwid = unit * 0.09;
@@ -1670,7 +1701,7 @@ function drawForeground(now) {
       if (scenePlace === "sakura") {
         ctx.fillStyle = scene.leaf2;
         ctx.globalAlpha = 0.55 * fade;
-        for (var bl = 0; bl < 6; bl++) {
+        for (var bl = 0; bl < (PERF ? 3 : 6); bl++) {
           var ba2 = bl * 1.15 + side;
           ctx.beginPath();
           ctx.ellipse(ex + Math.cos(ba2) * unit * 0.1, ey + Math.sin(ba2) * unit * 0.08,
@@ -1685,6 +1716,7 @@ function drawForeground(now) {
 
 // Ambient life of the place: petals, bubbles, rain, pollen, butterflies.
 function drawParticles(now) {
+  if (quality >= 3) return;
   var t = reducedMotion ? 0 : now / 1000;
   ctx.save();
   for (var i = 0; i < envParticles.length; i++) {
@@ -1768,6 +1800,7 @@ function drawParticles(now) {
 // plane, clipped to the mirror surface. Flat-shaded, capped at 12 slabs,
 // so it costs a fraction of a second full render.
 function drawPlanarReflection(fade, plane) {
+  if (quality >= 3) return;
   ctx.save();
   poly(plane);
   ctx.clip();
@@ -1788,7 +1821,7 @@ function drawPlanarReflection(fade, plane) {
     drawPropCached(p, pp.pt, pp.scale, 0.17 * fade * pp.alpha, frameNow);
     ctx.restore();
   }
-  var maxLvl = Math.min(blocks.length, quality >= 2 ? 4 : lowQuality ? 6 : 10);
+  var maxLvl = Math.min(blocks.length, quality >= 2 ? 3 : lowQuality ? 6 : 10);
   for (var lvl = maxLvl - 1; lvl >= 0; lvl--) {
     var blk = blocks[lvl];
     var a = fade * 0.38 * Math.pow(0.82, lvl);
@@ -1841,37 +1874,53 @@ function drawFloor() {
 
   // place-coloured wash pooling past the mirror, so its edge lands in
   // ground/water tones instead of sitting on top of the scene
-  ctx.save();
-  ctx.translate(base.x, base.y);
-  ctx.scale(1, 0.5);
-  ctx.translate(-base.x, -base.y);
-  var wash = ctx.createRadialGradient(base.x, base.y, unit * 0.4, base.x, base.y, unit * 4.15);
-  wash.addColorStop(0, hexA(scene.ground2, 0.34 * fade));
-  wash.addColorStop(0.62, hexA(scene.ground, 0.2 * fade));
-  wash.addColorStop(1, hexA(scene.ground, 0));
-  ctx.fillStyle = wash;
-  ctx.beginPath();
-  ctx.arc(base.x, base.y, unit * 4.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  if (PERF) {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.drawImage(radialSprite(hexRgb(scene.ground2), 0.34),
+      base.x - unit * 4.15, base.y - unit * 2.075, unit * 8.3, unit * 4.15);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(base.x, base.y);
+    ctx.scale(1, 0.5);
+    ctx.translate(-base.x, -base.y);
+    var wash = ctx.createRadialGradient(base.x, base.y, unit * 0.4, base.x, base.y, unit * 4.15);
+    wash.addColorStop(0, hexA(scene.ground2, 0.34 * fade));
+    wash.addColorStop(0.62, hexA(scene.ground, 0.2 * fade));
+    wash.addColorStop(1, hexA(scene.ground, 0));
+    ctx.fillStyle = wash;
+    ctx.beginPath();
+    ctx.arc(base.x, base.y, unit * 4.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   drawPlanarReflection(fade, plane);
 
   // sheer surface tint over the reflection, radial so it thins to
   // nothing at the edges — no rim, no hard square outline
-  ctx.save();
-  ctx.translate(base.x, base.y);
-  ctx.scale(1, 0.5);
-  ctx.translate(-base.x, -base.y);
-  var surf = ctx.createRadialGradient(base.x, base.y, unit * 0.3, base.x, base.y, R * unit * 1.04);
-  surf.addColorStop(0, gHSL(baseHue, 85, 82, 0.15 * fade));
-  surf.addColorStop(0.55, gHSL(baseHue + 25, 85, 66, 0.09 * fade));
-  surf.addColorStop(0.85, gHSL(baseHue + 40, 85, 56, 0.035 * fade));
-  surf.addColorStop(1, gHSL(baseHue + 40, 85, 56, 0));
-  poly(plane);
-  ctx.fillStyle = surf;
-  ctx.fill();
-  ctx.restore();
+  if (PERF) {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.drawImage(radialSprite("255,255,255", 0.16),
+      base.x - R * unit * 1.04, base.y - R * unit * 0.52, R * unit * 2.08, R * unit * 1.04);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(base.x, base.y);
+    ctx.scale(1, 0.5);
+    ctx.translate(-base.x, -base.y);
+    var surf = ctx.createRadialGradient(base.x, base.y, unit * 0.3, base.x, base.y, R * unit * 1.04);
+    surf.addColorStop(0, gHSL(baseHue, 85, 82, 0.15 * fade));
+    surf.addColorStop(0.55, gHSL(baseHue + 25, 85, 66, 0.09 * fade));
+    surf.addColorStop(0.85, gHSL(baseHue + 40, 85, 56, 0.035 * fade));
+    surf.addColorStop(1, gHSL(baseHue + 40, 85, 56, 0));
+    poly(plane);
+    ctx.fillStyle = surf;
+    ctx.fill();
+    ctx.restore();
+  }
 
   ctx.save();
   poly(plane);
@@ -1903,7 +1952,7 @@ function drawFloor() {
   // reflection dissolves into the terrain instead of ending at a line
   ctx.save();
   ctx.lineJoin = "round";
-  for (var s = 1.14; s >= 0.76; s -= 0.038) {
+  for (var s = 1.14; s >= 0.76; s -= PERF ? 0.085 : 0.038) {
     var off = (s - 1) / 0.09;
     var ea = 0.4 * fade * Math.exp(-off * off);
     if (ea < 0.012) continue;
@@ -1913,24 +1962,32 @@ function drawFloor() {
     }
     poly(pts);
     ctx.strokeStyle = hexA(s > 0.94 ? scene.ground : scene.ground2, ea);
-    ctx.lineWidth = unit * 0.13;
+    ctx.lineWidth = unit * (PERF ? 0.18 : 0.13);
     ctx.stroke();
   }
   ctx.restore();
 
   // soft shadow pool under the tower
-  var shadow = ctx.createRadialGradient(base.x, base.y, 6, base.x, base.y, unit * 2.5);
-  shadow.addColorStop(0, "rgba(10,25,55," + 0.2 * fade + ")");
-  shadow.addColorStop(1, "rgba(10,25,55,0)");
-  ctx.save();
-  ctx.translate(base.x, base.y);
-  ctx.scale(1, 0.42);
-  ctx.translate(-base.x, -base.y);
-  ctx.fillStyle = shadow;
-  ctx.beginPath();
-  ctx.arc(base.x, base.y, unit * 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  if (PERF) {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.drawImage(radialSprite("10,25,55", 0.2),
+      base.x - unit * 2.5, base.y - unit * 1.05, unit * 5, unit * 2.1);
+    ctx.restore();
+  } else {
+    var shadow = ctx.createRadialGradient(base.x, base.y, 6, base.x, base.y, unit * 2.5);
+    shadow.addColorStop(0, "rgba(10,25,55," + 0.2 * fade + ")");
+    shadow.addColorStop(1, "rgba(10,25,55,0)");
+    ctx.save();
+    ctx.translate(base.x, base.y);
+    ctx.scale(1, 0.42);
+    ctx.translate(-base.x, -base.y);
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.arc(base.x, base.y, unit * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawGuide() {
@@ -1962,15 +2019,15 @@ function drawGuide() {
 
 function render(now) {
   frameNow = now;
-  spriteBudget = 3; // bake at most 3 new sprites per frame, no hitch
-  ctx.clearRect(0, 0, W, H);
+  spriteBudget = PERF ? 2 : 3; // bake at most a few new sprites per frame, no hitch
+  if (!PERF) ctx.clearRect(0, 0, W, H); // perf: opaque sky blit covers the canvas
 
   // the place: sky, landmark backdrop, fog, ground/water to the horizon
   drawSkyBackdrop(now);
 
   // glow behind tower top
   var top = topBlock();
-  if (top) {
+  if (top && quality < 3) {
     var glowPt = proj(top.x, top.z, blocks.length);
     var glowHue = Math.round(((moving ? moving.hue : top.hue) % 360) / 15) * 15;
     var glowKey = "tower|" + glowHue + "|" + scenePlace;
@@ -1986,8 +2043,8 @@ function render(now) {
       gctx.fillRect(0, 0, 160, 160);
       glowSprites[glowKey] = gc;
     }
-    var glowSize = unit * 6.2;
-    ctx.drawImage(glowSprites[glowKey], glowPt.x - glowSize / 2, glowPt.y - glowSize / 2, glowSize, glowSize);
+    var glowSize = unit * (PERF ? 4.4 : 6.2);
+    ctx.drawImage(glowSprites[glowKey], Math.round(glowPt.x - glowSize / 2), Math.round(glowPt.y - glowSize / 2), glowSize, glowSize);
   }
 
   drawTerrain(now);
@@ -2002,7 +2059,7 @@ function render(now) {
     drawBox(blk.x, blk.z, blk.w, blk.d, lvl, blk.hue, {
       flash: blk.flash, seed: blk.seed,
       dy: blk.settle ? blk.settle * 2.2 : 0,
-      detail: lvl >= blocks.length - (quality >= 2 ? 3 : 6)
+      detail: lvl >= blocks.length - (quality >= 3 ? 1 : quality >= 2 ? 2 : 6)
     });
   }
 
@@ -2036,7 +2093,7 @@ function render(now) {
 
   for (var f = 0; f < fragments.length; f++) {
     var fr = fragments[f];
-    drawBox(fr.x, fr.z, fr.w, fr.d, fr.level, fr.hue, { dy: fr.dy, rot: fr.rot, alpha: fr.alpha, seed: fr.seed, detail: true });
+    drawBox(fr.x, fr.z, fr.w, fr.d, fr.level, fr.hue, { dy: fr.dy, rot: fr.rot, alpha: fr.alpha, seed: fr.seed, detail: !PERF });
   }
 
   // shards
@@ -2050,10 +2107,12 @@ function render(now) {
     ctx.ellipse(0, 0, sh.size * 0.55, sh.size * 0.34, 0, 0, Math.PI * 2);
     ctx.fillStyle = gHSL(sh.hue, 92, 76, a * 0.9);
     ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(-sh.size * 0.16, -sh.size * 0.12, sh.size * 0.18, sh.size * 0.1, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255," + a * 0.75 + ")";
-    ctx.fill();
+    if (!PERF) {
+      ctx.beginPath();
+      ctx.ellipse(-sh.size * 0.16, -sh.size * 0.12, sh.size * 0.18, sh.size * 0.1, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255," + a * 0.75 + ")";
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -2061,4 +2120,3 @@ function render(now) {
   drawForeground(now);
   drawParticles(now);
 }
-

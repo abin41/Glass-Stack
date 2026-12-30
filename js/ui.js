@@ -788,4 +788,3 @@ function hideHome() {
   startOverlay.classList.add("hide");
   startOverlay.setAttribute("aria-hidden", "true");
 }
-

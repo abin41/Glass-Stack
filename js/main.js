@@ -6,9 +6,10 @@
 
 /* ---------- main loop ---------- */
 function setQuality(q) {
-  q = Math.max(0, Math.min(2, q));
+  q = Math.max(MIN_QUALITY, Math.min(3, q));
   if (q === quality) return;
   quality = q;
+  window.__glassPerf.lastStep = { q: q, renderEma: Math.round(renderEma * 10) / 10, frameEma: Math.round(frameEma * 10) / 10 };
   lowQuality = quality >= 1;
   document.body.classList.toggle("q-low", quality >= 2);
   qualityGoodChecks = 0;
@@ -32,7 +33,8 @@ function frame(now) {
   // Gameplay renders every frame. Under a blurred panel, on the home
   // menu and on the login screen the scenery drops to half rate —
   // still smooth, but much kinder to battery and weaker phones.
-  var renderEvery = (panelOpen || homeOpen || previewOpen) ? 2 : 1;
+  var renderEvery = (panelOpen || homeOpen || previewOpen || loadingOpen) ? (PERF ? 3 : 2)
+    : (PERF && (state === "over" || state === "life" || (state === "complete" && completeShown))) ? 2 : 1;
 
   if (moving && !tasksOpen && !levelsOpen && !shopOpen && !howOpen && !creditsOpen && !profileOpen && (state === "playing" || state === "ready")) {
     var speed = state === "ready" ? 1.55
@@ -94,7 +96,11 @@ function frame(now) {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
     sh.rot += sh.vr * dt;
-    if (sh.life >= sh.ttl) shards.splice(s, 1);
+    if (sh.life >= sh.ttl) {
+      shards[s] = shards[shards.length - 1];
+      shards.pop();
+      if (shardPool.length < 160) shardPool.push(sh);
+    }
   }
   for (var r = rings.length - 1; r >= 0; r--) {
     rings[r].t += dt * 1.7;
@@ -137,20 +143,22 @@ function frame(now) {
     // persist across two windows, and stepping back up needs four
     // good windows — so quality never oscillates (each change
     // re-bakes caches, which is itself a spike worth avoiding).
-    if (renderEvery === 1 && !homeOpen && !previewOpen && rawMs > 0 && rawMs < 250) {
+    if (qualityWarmup > 0) {
+      qualityWarmup -= dt;
+    } else if (renderEvery === 1 && !homeOpen && !previewOpen && rawMs > 0 && rawMs < 250) {
       if (qualityCooldown > 0) qualityCooldown -= dt;
       qualityTimer += dt;
-      if (qualityTimer > 1.2) {
+      if (qualityTimer > (PERF ? 0.6 : 1.2)) {
         qualityTimer = 0;
-        var severe = renderEma > 16 || frameEma > 34;
-        var struggling = renderEma > 11 || frameEma > 24;
+        var severe = PERF ? (renderEma > 13 || frameEma > 32) : (renderEma > 16 || frameEma > 34);
+        var struggling = PERF ? (renderEma > 8.5 || frameEma > 24) : (renderEma > 11 || frameEma > 24);
         var comfortable = renderEma < 5 && frameEma < 18;
-        if (quality < 2 && qualityCooldown <= 0 && (severe || (struggling && ++qualityBadChecks >= 2))) {
+        if (quality < 3 && qualityCooldown <= 0 && (severe || (struggling && ++qualityBadChecks >= (PERF ? 1 : 2)))) {
           qualityBadChecks = 0;
           qualityGoodChecks = 0;
-          qualityCooldown = 3;
+          qualityCooldown = PERF ? 1.5 : 3;
           setQuality(quality + 1);
-        } else if (quality > 0 && qualityCooldown <= 0 && comfortable) {
+        } else if (!PERF && quality > 0 && qualityCooldown <= 0 && comfortable) {
           qualityBadChecks = 0;
           if (++qualityGoodChecks >= 4) {
             qualityGoodChecks = 0;

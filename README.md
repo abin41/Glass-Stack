@@ -15,7 +15,8 @@ that keeps every run worth playing.
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)](css/style.css)
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)](js/main.js)
 [![Levels](https://img.shields.io/badge/Levels-50-8b5cf6.svg)](#-levels--chapters)
-[![Platform](https://img.shields.io/badge/Platform-Web%20%2B%20Android%20APK-06b6d4.svg)](#-run-it)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%2B%20Android%20APK-06b6d4.svg)](#-download)
+[![Download APK](https://img.shields.io/badge/Download-APK%20v1.0.1-22c55e.svg)](https://github.com/abin41/Glass-Stack/releases/tag/v1.0.1)
 
 **Built by [Abin Abraham](https://github.com/abin41)** · *Every slab, every shine — crafted with passion.*
 
@@ -61,6 +62,10 @@ that keeps every run worth playing.
 - 📱 **Phone-first & lag-free** — adaptive quality tiers, sprite-cached
   scenery, capped pixel ratio, safe-area aware, big touch targets, and it
   pauses politely when panels open or the tab hides.
+- 🚀 **Android APK, landscape & smooth** — the APK plays in **landscape**,
+  fully **offline**, with an automatic performance mode for WebView/low-power
+  phones (lower canvas resolution, cheaper blur/reflection/particles) so it
+  stays smooth on modest hardware. Portrait web play works too.
 
 ## 🗺️ Levels & chapters
 
@@ -115,6 +120,20 @@ Extra lives start at 🪙 35 and rise with each one you hold (max 3).
 > ⏳ Progress (coins, levels, shop items, profile) is **session-only** for now —
 > it resets when you leave the page. A saved-progress version is on the roadmap.
 
+## 📥 Download
+
+### Android APK — v1.0.1
+
+**[⬇️ Download Glass-Stack-v1.0.1.apk](https://github.com/abin41/Glass-Stack/releases/tag/v1.0.1)**
+(~752 KB, Android 7.0+)
+
+- **Landscape** orientation, fullscreen, fully **offline** — no account, no ads.
+- **Smooth performance mode** built in for WebView/low-power phones.
+- Install: download the APK, open it, and allow "install from this source" if
+  Android asks. It installs over older versions as an update.
+
+All releases: [github.com/abin41/Glass-Stack/releases](https://github.com/abin41/Glass-Stack/releases)
+
 ## 🚀 Run it
 
 No build step, no dependencies. Clone and open:
@@ -127,7 +146,9 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 ```
 
 It also runs as an **Android APK** (a lightweight fullscreen WebView wrapper,
-fully offline) — same game, phone-native feel.
+landscape, fully offline, with the smooth performance mode) — same game,
+phone-native feel. Grab it from the [Download](#-download) section above, and
+rotate your phone to landscape to play.
 
 ## 🗂️ Project structure
 

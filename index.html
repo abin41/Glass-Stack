@@ -5,6 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <script>
+      /* Performance profile, decided before first paint: Android WebView
+         (the APK wrapper) and other Android / low-power phones get the
+         cheap-to-render profile automatically — no backdrop blur, lower
+         canvas resolution, lighter reflection and particles. Desktop and
+         iOS keep the full look. ?perf=1 forces it, ?perf=0 disables it. */
+      (function () {
+        try {
+          var ua = navigator.userAgent || "";
+          var webview = /; wv\)/i.test(ua) ||
+            (/Android/i.test(ua) && /\bVersion\/\d/.test(ua) && /Chrome\//.test(ua));
+          var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+          var lowPower = coarse && ((navigator.deviceMemory && navigator.deviceMemory <= 3) ||
+            (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+          var perf = webview || (/Android/i.test(ua) && coarse) || lowPower;
+          if (/[?&]perf=1\b/.test(location.search)) perf = true;
+          if (/[?&]perf=0\b/.test(location.search)) perf = false;
+          if (perf) document.documentElement.classList.add("perf");
+          if (webview) document.documentElement.classList.add("webview");
+        } catch (e) {}
+      })();
+    </script>
     <link rel="stylesheet" href="css/style.css" />
     <title>Glass Stack</title>
   </head>
@@ -498,6 +520,7 @@
         </form>
       </section>
     </main>
+
 
     <script src="js/data.js"></script>
     <script src="js/world.js"></script>

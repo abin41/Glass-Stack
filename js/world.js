@@ -96,12 +96,12 @@ var scene = SCENES.sky;
 var envProps = [], envParticles = [];
 var envClouds = [], envStars = [], envCritters = [], envSpeckles = [], envWaves = [];
 var farProfile = [], nearProfile = [], farBuildings = [], nearBuildings = [], terrainEdge = [];
-var lowQuality = false, frameEma = 16.7, qualityTimer = 0, frameNow = 0;
+var lowQuality = PERF, frameEma = 16.7, qualityTimer = 0, frameNow = 0;
 /* adaptive quality tiers: 0 high, 1 medium, 2 low. The loop measures
    real render cost and steps down (DPR, reflection, particles) if the
    phone struggles, back up only after sustained headroom. */
-var quality = 0, renderEma = 6, qualityGoodChecks = 0, qualityBadChecks = 0;
-var qualityCooldown = 0, frameCount = 0;
+var quality = MIN_QUALITY, renderEma = 6, qualityGoodChecks = 0, qualityBadChecks = 0;
+var qualityCooldown = 0, frameCount = 0, qualityWarmup = 2;
 // fixed-size sample rings (no per-frame allocation) for p50/p95 reporting
 var renderSamples = new Float32Array(240), frameSamples = new Float32Array(240);
 var sampleIdx = 0, sampleCount = 0;
@@ -116,7 +116,7 @@ var terrainCache = null, terrainKey = "";
 var fogSprite = null, fogSpriteKey = "";
 var shadowSprite = null;
 var glowSprites = {};
-window.__glassPerf = { quality: 0, dpr: 1, renderMs: 0, frameMs: 16.7, fps: 60, renderP50: 0, renderP95: 0, frameP50: 0, frameP95: 0, samples: 0 };
+window.__glassPerf = { profile: PERF ? (IS_WEBVIEW ? "webview" : "perf") : "full", quality: MIN_QUALITY, dpr: 1, renderMs: 0, frameMs: 16.7, fps: 60, renderP50: 0, renderP95: 0, frameP50: 0, frameP95: 0, samples: 0 };
 var noisePattern = null;
 
 function makeProfile(rng, n, base, amp, jagged) {
@@ -208,7 +208,11 @@ function scatterProps(list, kind, count, scaleMin, scaleMax, sMin, sMax, rng, ma
       scaleMin + rng() * (scaleMax - scaleMin), rng);
   }
 }
+var envKey = "";
 function generateEnvironment() {
+  var key = scenePlace + "|" + (darkMq.matches ? "d" : "l");
+  if (envKey === key && envProps.length) return;
+  envKey = key;
   envGen++;
   scene = scenePlace === "sky" && darkMq.matches ? SCENES.skyNight : (SCENES[scenePlace] || SCENES.sky);
   var rng = mulberry32(hashSeed(scenePlace + "|place"));
@@ -436,20 +440,31 @@ function hueFor(level) {
 function resize() {
   W = stage.clientWidth;
   H = stage.clientHeight;
-  var dprCap = quality === 0 ? 1.75 : quality === 1 ? 1.4 : 1.15;
+  /* perf profile: canvas at CSS resolution (DPR 1, 0.85 in the
+     emergency tier) — on a 1080p phone that is ~3x fewer pixels
+     than the old 1.75 cap, while the DOM HUD stays crisp */
+  var dprCap = PERF ? (quality >= 3 ? 0.85 : 1)
+    : quality === 0 ? 1.6 : quality === 1 ? 1.3 : quality === 2 ? 1.1 : 0.9;
   DPR = Math.min(window.devicePixelRatio || 1, dprCap);
   // pixel budget: big desktop/retina screens don't need a 4Mpx canvas
-  var budgetDpr = Math.sqrt(1800000 / Math.max(1, W * H));
-  if (DPR > budgetDpr) DPR = Math.max(1, budgetDpr);
+  var budgetDpr = Math.sqrt((PERF ? 420000 : 1400000) / Math.max(1, W * H));
+  if (DPR > budgetDpr) DPR = Math.max(PERF ? 0.8 : 1, budgetDpr);
   window.__glassPerf.dpr = Math.round(DPR * 100) / 100;
   window.__glassPerf.quality = quality;
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
+  var cw = Math.round(W * DPR), ch = Math.round(H * DPR);
+  if (canvas.width !== cw || canvas.height !== ch) {
+    canvas.width = cw;
+    canvas.height = ch;
+  }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  unit = Math.max(52, Math.min(W / 4.9, H / 8.6, 128));
+  if (W > H) {
+    unit = Math.max(42, Math.min(H / 7.2, W / 10.5, 62));
+  } else {
+    unit = Math.max(52, Math.min(W / 4.9, H / 8.6, 128));
+  }
   blockH = unit * 0.42;
   centerX = W / 2;
-  groundY = H * 0.67;
+  groundY = H * (W > H ? 0.72 : 0.67);
 }
 // coalesce resize/rotate/keyboard bursts into one canvas rebuild
 var resizeQueued = false;
@@ -497,6 +512,7 @@ function reset() {
   blocks = [{ x: 0, z: 0, w: capSize(), d: capSize(), hue: hueFor(0), flash: 0, seed: hashSeed(scenePlace + "|base") }];
   generateEnvironment();
   fragments = [];
+  while (shards.length && shardPool.length < 160) shardPool.push(shards.pop());
   shards = [];
   rings = [];
   score = 0; combo = 0; bestCombo = 0; perfects = 0;
@@ -563,4 +579,3 @@ function showPop(text) {
     );
   }
 }
-

@@ -56,6 +56,31 @@ body.q-low * { backdrop-filter: none !important; -webkit-backdrop-filter: none !
 @media (prefers-color-scheme: dark) {
   body.q-low { --glass: rgba(20, 30, 56, 0.82); --glass-strong: rgba(24, 36, 66, 0.92); }
 }
+/* performance profile (Android WebView / low-power phones): backdrop
+   blur over a moving canvas is the single priciest effect in a
+   WebView, so glass becomes a more opaque translucent fill with the
+   same edge highlight; the two full-screen grade overlays and
+   drop-shadow filters go, and decorative infinite animations stop
+   forcing repaints. Layout, colors and text stay the same. */
+html.perf body {
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-strong: rgba(255, 255, 255, 0.9);
+  --shadow: 0 8px 20px rgba(31, 68, 120, 0.18);
+  transition: none;
+}
+@media (prefers-color-scheme: dark) {
+  html.perf body {
+    --glass: rgba(20, 30, 56, 0.85);
+    --glass-strong: rgba(24, 36, 66, 0.93);
+    --shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  }
+}
+html.perf * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.perf #gradeTint, html.perf #gradeVignette { display: none; }
+html.perf .home-title, html.perf .slab-ico svg, html.perf .home-mascot { filter: none !important; }
+html.perf .home-mascot, html.perf .preview-logo span, html.perf .login-card::after,
+html.perf .badge.waiting, html.perf .life-heart { animation: none !important; }
+html.perf #game { transform: translateZ(0); }
 #stage {
   position: fixed;
   inset: 0;
@@ -1823,4 +1848,150 @@ body[data-place="midnight"] .profile-about a { color: hsl(var(--hue) 92% 78%); }
   .shop-grid { gap: 8px; }
   .card h1 { font-size: 28px; }
   .tasks-card { padding: 20px 18px 16px; }
+}
+/* ---------- landscape phones (the APK plays landscape) ----------
+   Two-column login and home, compact HUD, cards that fit the short
+   height or scroll inside themselves. Portrait is untouched. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* gameplay HUD */
+  #hud { top: max(env(safe-area-inset-top, 0px), 8px); }
+  .pill { min-width: 68px; padding: 5px 12px 6px; border-radius: 16px; }
+  .pill .value { font-size: 23px; }
+  .pill.best .value { font-size: 18px; }
+  #coinPill { padding: 5px 12px 5px 8px; border-radius: 16px; }
+  #coinPill .value { font-size: 18px; }
+  .coin-icon { width: 25px; height: 25px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 14px; }
+  #homeBtn { height: 44px; border-radius: 14px; padding: 0 13px 0 10px; }
+  #levelBar { top: calc(max(env(safe-area-inset-top, 0px), 8px) + 2px); width: min(36vw, 300px); padding: 5px 13px 7px; }
+  #combo { top: calc(max(env(safe-area-inset-top, 0px), 8px) + 58px); }
+  #taskToast { top: calc(max(env(safe-area-inset-top, 0px), 8px) + 98px); }
+  #pop { top: 34%; font-size: clamp(24px, 5vw, 34px); }
+
+  /* login: title left, stack window right */
+  .preview-wrap {
+    width: min(97vw, 880px);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    padding-top: 8px;
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 8px);
+    overflow: hidden;
+  }
+  .preview-head { flex: 1 1 0; min-width: 0; }
+  .preview-logo { height: 46px; margin-bottom: 4px; }
+  .preview-head h1 { font-size: clamp(36px, 6vw, 52px); }
+  .preview-head p { display: block; font-size: 14px; margin-top: 7px; }
+  .stack-window { flex: none; width: min(52vw, 440px); padding-bottom: 14px; }
+  .login-card { padding: 13px 17px 12px; border-radius: 22px; }
+  .login-avatar { width: 40px; height: 40px; border-radius: 13px; }
+  .login-head b { font-size: 17px; }
+  .login-head small { font-size: 12px; }
+  .login-field { margin-top: 8px; }
+  .login-field > span:first-child { margin-bottom: 5px; }
+  .login-slab-field { min-height: 44px; }
+  #playerName, #editPlayerName, #editPlayerAge { padding: 8px 0; font-size: 16px; }
+  .picker-block { margin-top: 7px; }
+  .picker-label { margin-bottom: 4px; }
+  .picker-opt { padding: 2px; }
+  .picker-opt .avatar-frame { width: 34px; height: 34px; }
+  .login-actions { margin-top: 10px; }
+  #confirmBtn { min-height: 48px; }
+
+  /* home: hero left, menu grid right */
+  #startOverlay { padding-top: 6px; padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 5px); }
+  .home-wrap {
+    width: min(97vw, 900px);
+    display: grid;
+    grid-template-columns: 0.92fr 1.25fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 26px;
+    row-gap: 4px;
+    overflow: hidden;
+  }
+  .home-top { grid-column: 1 / -1; }
+  .home-profile { min-height: 44px; }
+  .home-chip { min-height: 40px; }
+  .home-hero { grid-column: 1; grid-row: 2; align-self: center; padding-top: 0; }
+  .home-logo { display: block; height: 42px; margin: 0 auto 2px; }
+  .home-title { font-size: clamp(38px, 5.6vw, 52px); }
+  .home-title span { display: inline; }
+  .home-title span + span { margin-left: 0.18em; }
+  .home-tag { font-size: 13.5px; margin-top: 6px; }
+  .home-menu {
+    grid-column: 2; grid-row: 2;
+    align-self: center;
+    margin-top: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .home-menu .slab-btn { width: 100%; margin: 0; padding: 6px 13px; gap: 10px; border-radius: 17px; }
+  .home-menu .slab-play { grid-column: 1 / -1; padding: 8px 16px; }
+  .home-menu .slab-row { grid-column: 1 / -1; width: 100%; gap: 8px; }
+  .home-menu .slab-row .slab-btn { padding: 7px 12px; }
+  .slab-ico { width: 34px; height: 34px; border-radius: 12px; }
+  .slab-play .slab-ico { width: 40px; height: 40px; }
+  .slab-btn b { font-size: 16.5px; }
+  .slab-play b { font-size: 20px; }
+  .slab-btn small { font-size: 11px; }
+  .home-corner { grid-column: 1 / -1; margin-top: 2px; min-height: 40px; }
+  .credits-btn { padding: 8px 17px; font-size: 14px; }
+  .home-mascot { width: 46px; height: 46px; }
+
+  /* cards and panels fit the short height, scrolling inside */
+  .overlay { padding-top: 10px; padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px); }
+  .card {
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    padding: 17px 22px 16px;
+    border-radius: 24px;
+    scrollbar-width: thin;
+  }
+  .card h1 { font-size: 24px; margin-bottom: 6px; }
+  .card p { margin-bottom: 13px; font-size: 14px; }
+  .final-score { font-size: 44px; }
+  .final-label { margin-bottom: 11px; }
+  .stats { margin-bottom: 13px; gap: 8px; }
+  .stat { padding: 8px 4px 7px; }
+  .stat b { font-size: 19px; }
+  .new-best { margin-bottom: 8px; }
+  #overTasks { margin-bottom: 12px; }
+  #overLevel { margin-bottom: 9px; }
+  .cta, .ghost-btn { min-height: 46px; padding: 10px 24px; }
+  .btn-row { flex-wrap: nowrap; }
+  .btn-row .cta { flex: 1.35 1 0; }
+  .btn-row .ghost-btn { flex: 1 1 0; min-height: 46px; padding: 10px; }
+  .life-heart { width: 52px; height: 52px; font-size: 27px; margin-bottom: 8px; border-radius: 17px; }
+  #lifeText { margin-bottom: 13px; }
+  .complete-card { width: min(92vw, 430px); padding: 15px 22px 14px; }
+  .complete-card h1 { margin-top: 7px; font-size: 23px; }
+  .complete-card .stars { font-size: 32px; margin: 0 0 3px; }
+  .complete-card .stats { margin-bottom: 10px; }
+  .complete-card #completeCoins { padding: 8px 14px; font-size: 17px; }
+  .complete-card #completeNote { margin: 9px 0 11px; font-size: 13px; }
+  .complete-actions { gap: 8px; }
+  .complete-actions .slab-btn { padding: 8px 15px; }
+  .credits-card .credits-slab { width: 50px; height: 50px; }
+  .about-us { padding: 10px 13px 9px; margin-bottom: 11px; }
+  .tasks-card { width: min(94vw, 620px); padding: 15px 20px 13px; }
+  .tasks-head h2 { font-size: 22px; }
+  .tasks-sub { font-size: 12.5px; }
+  #taskList { margin-top: 10px; gap: 8px; }
+  .task-item { padding: 10px 13px; }
+  #levelGrid { grid-template-columns: repeat(5, 1fr); margin-top: 10px; gap: 8px; }
+  .level-tile { min-height: 84px; padding: 9px 4px 8px; }
+  .level-tile .num { font-size: 23px; }
+  .levels-foot { margin-top: 10px; }
+  .shop-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .shop-preview { height: 42px; }
+  .shop-section { margin: 11px 0 8px; }
+  .how-card { width: min(94vw, 560px); padding: 15px 20px 13px; }
+  .profile-card { width: min(94vw, 520px); padding: 15px 20px 13px; }
+  .profile-head .avatar-frame { width: 52px; height: 52px; }
+  .profile-head h2 { font-size: 21px; }
+  .profile-actions { margin-top: 12px; }
+  .profile-actions .ghost-btn, .profile-actions .cta { min-height: 46px; }
+  .loader-inner { transform: scale(0.82); }
 }

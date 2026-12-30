@@ -6,6 +6,7 @@
 
 /* ---------- gameplay ---------- */
 function startGame() {
+  qualityWarmup = Math.max(qualityWarmup, 0.8);
   ensureAudio();
   guardUi();
   closeLevels();
@@ -325,4 +326,3 @@ function gameOver() {
   overOverlay.setAttribute("aria-hidden", "false");
   updateHud();
 }
-

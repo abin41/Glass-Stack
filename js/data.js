@@ -4,10 +4,9 @@
    with the other js/ files (no modules, so file:// works too). */
 "use strict";
 
-
 var stage = document.getElementById("stage");
 var canvas = document.getElementById("game");
-var ctx = canvas.getContext("2d");
+var ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }) || canvas.getContext("2d");
 var scoreEl = document.getElementById("score");
 var coinsEl = document.getElementById("coins");
 var coinPillEl = document.getElementById("coinPill");
@@ -27,6 +26,11 @@ var tasksBtn = document.getElementById("tasksBtn");
 var taskToastEl = document.getElementById("taskToast");
 var taskToastNameEl = document.getElementById("taskToastName");
 var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* set by the head script: Android WebView / low-power profile */
+var PERF = document.documentElement.classList.contains("perf");
+var IS_WEBVIEW = document.documentElement.classList.contains("webview");
+var MIN_QUALITY = PERF ? 2 : 0;
+if (PERF) document.body.classList.add("q-low");
 
 var BASE_SIZE = 3;
 var BOUND = 3.45;
@@ -227,6 +231,10 @@ function gHSL(hue, sat, light, alpha) {
   var l = Math.max(2, Math.min(96, 50 + (light - 50) * grade.contrast + grade.exposure));
   return "hsla(" + h.toFixed(1) + "," + s.toFixed(1) + "%," + l.toFixed(1) + "%," + (alpha == null ? 1 : alpha) + ")";
 }
+function hexRgb(hex) {
+  var n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255);
+}
 function hexA(hex, alpha) {
   var n = parseInt(hex.slice(1), 16);
   return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")";
@@ -297,6 +305,5 @@ function updatePaletteTransition(dt) {
   for (var i = 0; i < blocks.length; i++) easePaletteObj(blocks[i], e);
   if (moving) easePaletteObj(moving, e);
   for (var f = 0; f < fragments.length; f++) easePaletteObj(fragments[f], e);
-  if (moving) document.documentElement.style.setProperty("--hue", String(Math.round(moving.hue)));
+  if (moving && (!PERF || palT >= 1)) document.documentElement.style.setProperty("--hue", String(Math.round(moving.hue)));
 }
-

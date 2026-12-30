@@ -33,15 +33,18 @@ function tone(freq, dur, type, gain, slideTo, delay) {
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
+var noiseBuffer = null;
 function noiseBurst(dur, filterFreq, gain, type) {
   if (!audio || muted) return;
   var t = audio.currentTime;
-  var len = Math.max(1, Math.floor(audio.sampleRate * dur));
-  var buffer = audio.createBuffer(1, len, audio.sampleRate);
-  var data = buffer.getChannelData(0);
-  for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  if (!noiseBuffer) {
+    var len = Math.floor(audio.sampleRate * 0.5);
+    noiseBuffer = audio.createBuffer(1, len, audio.sampleRate);
+    var data = noiseBuffer.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  }
   var src = audio.createBufferSource();
-  src.buffer = buffer;
+  src.buffer = noiseBuffer;
   var filter = audio.createBiquadFilter();
   filter.type = type || "highpass";
   filter.frequency.value = filterFreq;
@@ -56,23 +59,24 @@ function buzz(pattern) {
 }
 
 /* ---------- effects ---------- */
+var shardPool = [];
 function burstShards(screenX, screenY, hue, count, power) {
-  for (var i = 0; i < count; i++) {
+  if (PERF) count = Math.max(4, Math.round(count * 0.45));
+  var shardCap = PERF ? 110 : 320;
+  for (var i = 0; i < count && shards.length < shardCap; i++) {
     var angle = Math.random() * Math.PI * 2;
     var speed = (0.35 + Math.random() * 0.9) * (power || 260);
-    shards.push({
-      x: screenX + (Math.random() - 0.5) * 26,
-      y: screenY + (Math.random() - 0.5) * 10,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed * 0.55 - 130,
-      size: 3 + Math.random() * 8,
-      rot: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 14,
-      hue: hue + (Math.random() - 0.5) * 36,
-      life: 0,
-      ttl: 0.65 + Math.random() * 0.55
-    });
+    var sh = shardPool.pop() || {};
+    sh.x = screenX + (Math.random() - 0.5) * 26;
+    sh.y = screenY + (Math.random() - 0.5) * 10;
+    sh.vx = Math.cos(angle) * speed;
+    sh.vy = Math.sin(angle) * speed * 0.55 - 130;
+    sh.size = 3 + Math.random() * 8;
+    sh.rot = Math.random() * Math.PI * 2;
+    sh.vr = (Math.random() - 0.5) * 14;
+    sh.hue = hue + (Math.random() - 0.5) * 36;
+    sh.life = 0;
+    sh.ttl = 0.65 + Math.random() * 0.55;
+    shards.push(sh);
   }
-  if (shards.length > 320) shards.splice(0, shards.length - 320);
 }
-
