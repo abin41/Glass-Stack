@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stacked glass slabs, kept inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- bottom slab -->
+    <path
+        android:fillColor="#E62563EB"
+        android:pathData="M28,66 L80,66 A5.5,5.5 0 0 1 85.5,71.5 A5.5,5.5 0 0 1 80,77 L28,77 A5.5,5.5 0 0 1 22.5,71.5 A5.5,5.5 0 0 1 28,66 Z"
+        android:strokeColor="#D9FFFFFF"
+        android:strokeWidth="1" />
+    <!-- middle slab -->
+    <path
+        android:fillColor="#E606B6D4"
+        android:pathData="M33,52 L75,52 A5.5,5.5 0 0 1 80.5,57.5 A5.5,5.5 0 0 1 75,63 L33,63 A5.5,5.5 0 0 1 27.5,57.5 A5.5,5.5 0 0 1 33,52 Z"
+        android:strokeColor="#D9FFFFFF"
+        android:strokeWidth="1" />
+    <!-- top slab -->
+    <path
+        android:fillColor="#F0A78BFA"
+        android:pathData="M38,38 L70,38 A5.5,5.5 0 0 1 75.5,43.5 A5.5,5.5 0 0 1 70,49 L38,49 A5.5,5.5 0 0 1 32.5,43.5 A5.5,5.5 0 0 1 38,38 Z"
+        android:strokeColor="#D9FFFFFF"
+        android:strokeWidth="1" />
+    <!-- glass highlights -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M32,68.5 L76,68.5 A1.5,1.5 0 0 1 76,71.5 L32,71.5 A1.5,1.5 0 0 1 32,68.5 Z" />
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M37,54.5 L71,54.5 A1.5,1.5 0 0 1 71,57.5 L37,57.5 A1.5,1.5 0 0 1 37,54.5 Z" />
+    <path
+        android:fillColor="#73FFFFFF"
+        android:pathData="M42,40.5 L66,40.5 A1.5,1.5 0 0 1 66,43.5 L42,43.5 A1.5,1.5 0 0 1 42,40.5 Z" />
+</vector>

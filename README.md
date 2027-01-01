@@ -16,7 +16,7 @@ that keeps every run worth playing.
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)](js/main.js)
 [![Levels](https://img.shields.io/badge/Levels-50-8b5cf6.svg)](#-levels--chapters)
 [![Platform](https://img.shields.io/badge/Platform-Web%20%2B%20Android%20APK-06b6d4.svg)](#-download)
-[![Download APK](https://img.shields.io/badge/Download-APK%20v1.0.1-22c55e.svg)](https://github.com/abin41/Glass-Stack/releases/tag/v1.0.1)
+[![Download APK](https://img.shields.io/badge/Download-APK%20v1.0.4-22c55e.svg)](https://github.com/abin41/Glass-Stack/releases/tag/v1.0.4)
 
 **Built by [Abin Abraham](https://github.com/abin41)** · *Every slab, every shine — crafted with passion.*
 
@@ -54,6 +54,7 @@ that keeps every run worth playing.
 - ❤️ **Lives** — buy up to 3; a miss asks *"Use a life?"* instead of silently
   spending one.
 - 👤 **Player profile** — name, 6 glass avatars, 5 frames, editable anytime.
+- 💾 **Automatic on-device save** — profile, coins, lives, levels, stars, owned/equipped places & shapes, tasks and settings persist across restarts (localStorage, no account).
 - 🪞 **Planar reflection** — the tower mirrors across a rippling glass floor,
   and the sliding slab ghosts in the tower's glossy top face.
 - 🎨 **Per-place color grading** — every place tints the whole scene, stack
@@ -117,20 +118,21 @@ Extra lives start at 🪙 35 and rise with each one you hold (max 3).
 - **50 coins per run** is the hard cap — spend them in the shop on places,
   shapes and lives, then go earn more.
 
-> ⏳ Progress (coins, levels, shop items, profile) is **session-only** for now —
-> it resets when you leave the page. A saved-progress version is on the roadmap.
+> 💾 Progress (profile, coins, lives, levels, stars, shop items and tasks)
+> **saves automatically on your device** — close the game and reopen it, and
+> you pick up right where you left off.
 
 ## 📥 Download
 
-### Android APK — v1.0.1
+### Android APK — v1.0.4
 
-**[⬇️ Download Glass-Stack-v1.0.1.apk](https://github.com/abin41/Glass-Stack/releases/tag/v1.0.1)**
+**[⬇️ Download Glass-Stack-v1.0.4.apk](https://github.com/abin41/Glass-Stack/releases/tag/v1.0.4)**
 (~752 KB, Android 7.0+)
 
 - **Landscape** orientation, fullscreen, fully **offline** — no account, no ads.
 - **Smooth performance mode** built in for WebView/low-power phones.
 - Install: download the APK, open it, and allow "install from this source" if
-  Android asks. It installs over older versions as an update.
+  Android asks. Coming from v1.0.0–v1.0.3, uninstall the old build first, then install v1.0.4.
 
 All releases: [github.com/abin41/Glass-Stack/releases](https://github.com/abin41/Glass-Stack/releases)
 
